@@ -32,7 +32,7 @@ export function NarrativePanel({
   }, [text, isProcessing, onSend]);
 
   return (
-    <div className="flex flex-col h-full bg-zinc-900">
+    <div className="flex flex-col h-full min-h-0 bg-zinc-900">
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-4">
         {narrative.map((entry) => (
           <NarrativeEntryView key={entry.id} entry={entry} />

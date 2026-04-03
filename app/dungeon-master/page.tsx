@@ -15,7 +15,7 @@ export default function DungeonMasterPage() {
   }
 
   return (
-    <div className="h-full grid grid-cols-[1fr_320px]">
+    <div className="h-full grid grid-cols-[1fr_320px] overflow-hidden">
       <NarrativePanel
         narrative={game.narrative}
         isProcessing={game.isProcessing}

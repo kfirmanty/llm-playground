@@ -8,6 +8,7 @@ export default function DesignPage() {
   const {
     messages, isGenerating, currentHtml, error,
     mode, setMode, model, setModel, sendMessage,
+    ragEnabled, setRagEnabled, lastDebug,
   } = useDesignChat();
 
   return (
@@ -21,6 +22,9 @@ export default function DesignPage() {
         model={model}
         onModelChange={setModel}
         onSend={sendMessage}
+        ragEnabled={ragEnabled}
+        onToggleRag={setRagEnabled}
+        lastDebug={lastDebug}
       />
       <DesignCanvas html={currentHtml} />
     </div>

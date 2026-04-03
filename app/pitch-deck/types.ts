@@ -1,10 +1,20 @@
 export type PresentationMode = "startup" | "business" | "product" | "educational";
 
+export type ImagePlaceholder = {
+  id: string;
+  prompt: string;
+  maxWidth: string;
+  maxHeight: string;
+  base64: string | null;
+  isGenerating: boolean;
+};
+
 export type Slide = {
   id: string;
   index: number;
   title: string;
   html: string;
+  images: ImagePlaceholder[];
 };
 
 export type Presentation = {
@@ -20,5 +30,5 @@ export type SlideGenerateRequest = {
 };
 
 export type SlideGenerateResponse =
-  | { type: "slides"; slides: { title: string; html: string }[] }
+  | { type: "slides"; slides: { title: string; html: string; images: { id: string; prompt: string; maxWidth: string; maxHeight: string }[] }[] }
   | { type: "question"; question: string };

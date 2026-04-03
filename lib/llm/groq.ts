@@ -1,4 +1,5 @@
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const HF_URL = "https://router.huggingface.co/v1/chat/completions";
 const GROQ_DEFAULT_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
 export const GROQ_MODELS = [
@@ -9,24 +10,24 @@ export const GROQ_MODELS = [
   { id: "llama-3.1-8b-instant", label: "Llama 3.1 8B", description: "Fast, lower quality" },
 ] as const;
 
-export async function generateWithGroq(
-  systemPrompt: string,
-  messages: { role: "user" | "assistant"; content: string }[],
-  model?: string
-): Promise<string> {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    throw new Error("GROQ_API_KEY is not set");
-  }
+// Rate limit status codes that trigger HF fallback
+const RATE_LIMIT_CODES = new Set([429, 413]);
 
-  const response = await fetch(GROQ_URL, {
+async function callOpenAiCompatible(
+  url: string,
+  apiKey: string,
+  model: string,
+  systemPrompt: string,
+  messages: { role: "user" | "assistant"; content: string }[]
+): Promise<Response> {
+  return fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: model || GROQ_DEFAULT_MODEL,
+      model,
       messages: [
         { role: "system", content: systemPrompt },
         ...messages,
@@ -35,12 +36,55 @@ export async function generateWithGroq(
       temperature: 0.7,
     }),
   });
+}
 
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Groq error (${response.status}): ${text}`);
+export async function generateWithGroq(
+  systemPrompt: string,
+  messages: { role: "user" | "assistant"; content: string }[],
+  model?: string
+): Promise<string> {
+  const groqKey = process.env.GROQ_API_KEY;
+  if (!groqKey) {
+    throw new Error("GROQ_API_KEY is not set");
   }
 
-  const data = await response.json();
-  return data.choices[0].message.content;
+  const selectedModel = model || GROQ_DEFAULT_MODEL;
+
+  // Try Groq first
+  const groqResponse = await callOpenAiCompatible(
+    GROQ_URL, groqKey, selectedModel, systemPrompt, messages
+  );
+
+  if (groqResponse.ok) {
+    const data = await groqResponse.json();
+    return data.choices[0].message.content;
+  }
+
+  // If rate limited and HF token is available, fall back to HF
+  const hfKey = process.env.HF_TOKEN;
+  if (RATE_LIMIT_CODES.has(groqResponse.status) && hfKey) {
+    console.warn(
+      `Groq rate limited (${groqResponse.status}), falling back to Hugging Face`
+    );
+
+    // Map Groq model IDs to HF-compatible IDs (most work as-is since HF
+    // routes to the same providers, but some need the full HF model path)
+    const hfResponse = await callOpenAiCompatible(
+      HF_URL, hfKey, selectedModel, systemPrompt, messages
+    );
+
+    if (hfResponse.ok) {
+      const data = await hfResponse.json();
+      return data.choices[0].message.content;
+    }
+
+    const hfError = await hfResponse.text();
+    throw new Error(
+      `Groq rate limited, HF fallback also failed (${hfResponse.status}): ${hfError}`
+    );
+  }
+
+  // Not a rate limit error, or no HF token — throw the Groq error
+  const errorText = await groqResponse.text();
+  throw new Error(`Groq error (${groqResponse.status}): ${errorText}`);
 }

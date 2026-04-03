@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generate } from "@/lib/llm";
 import { GenerateRequest, GenerateResponse } from "@/lib/types";
+import { enrichWithRag, autoIngest } from "@/lib/rag/middleware";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,21 +14,35 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const raw = await generate(body.systemPrompt, body.messages, body.model);
+    const { enrichedMessages, debug } = await enrichWithRag(
+      body.systemPrompt,
+      body.messages,
+      body.ragEnabled ?? false,
+      body.ragTool
+    );
+
+    const raw = await generate(body.systemPrompt, enrichedMessages, body.model);
     const trimmed = raw.trim();
 
-    let result: GenerateResponse;
+    let result: GenerateResponse & { debug: typeof debug };
     if (trimmed.startsWith("QUESTION:")) {
       result = {
         type: "question",
         question: trimmed.slice("QUESTION:".length).trim(),
+        debug,
       };
     } else {
       let html = trimmed;
       if (html.startsWith("```")) {
         html = html.replace(/^```(?:html)?\n?/, "").replace(/\n?```$/, "");
       }
-      result = { type: "html", html };
+      result = { type: "html", html, debug };
+
+      // Auto-ingest the generated design for future RAG retrieval
+      if (body.ragTool) {
+        const summary = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 1000);
+        autoIngest(body.ragTool, "design-generation", summary);
+      }
     }
 
     return NextResponse.json(result);

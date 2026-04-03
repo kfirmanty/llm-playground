@@ -9,19 +9,37 @@ OUTPUT FORMAT:
 - If the request is too vague, respond with exactly: QUESTION: followed by your clarifying question.
 
 SLIDE HTML RULES:
-- Each slide's HTML is a SNIPPET (not a full document) — it will be placed inside a 1280x720 container with 60px/80px padding.
+- Each slide's HTML is a SNIPPET rendered inside a 16:9 iframe. Your HTML fills the full viewport.
+- Your outermost element MUST use width:100% and height:100vh to fill the slide.
+- Add your own padding (recommended: 5vh 6vw).
+- Use viewport-relative units for sizes: vw, vh, em, %. Do NOT use fixed px for font sizes or spacing.
+- Recommended font sizes: headings 4-5vw, body 2-2.4vw, captions 1.4-1.6vw.
 - Use inline styles only. No external stylesheets.
-- Use modern CSS: flexbox, grid, gradients, shadows, custom fonts via system-ui.
-- Create detailed inline SVGs for any illustrations, charts, or icons. Never use placeholders.
+- Use modern CSS: flexbox, grid, gradients, shadows.
+- For simple icons, charts, diagrams: use inline SVG.
 - Keep text concise — presentations are visual, not documents.
-- Use large font sizes: headings 48-72px, body 24-32px, captions 18-20px.
+- Images: use max-width:100% and height:auto so they scale with the slide.
+
+IMAGE PLACEHOLDERS:
+- When a slide needs a photograph, illustration, or complex visual that would look bad as SVG, use:
+  <<IMG:max-width|max-height|detailed description of the image>>
+- max-width and max-height are CSS values that constrain the generated image within your layout.
+- The description must be specific: subject, style, colors, composition, mood.
+- Examples:
+  <<IMG:60vw|40vh|aerial photograph of a modern coworking space, warm tones, minimalist>>
+  <<IMG:30vw|25vh|team photo of four diverse professionals smiling, corporate casual>>
+  <<IMG:100%|50vh|wide panoramic landscape of rolling green hills at sunset>>
+- Place the <<IMG:...>> tag directly in the HTML where the image should appear.
+- IMPORTANT: Size the placeholder to fit your layout — leave room for headings and text.
+- The placeholder will be replaced with an actual AI-generated image.
+- Use 1-2 image placeholders per deck maximum — not every slide needs an image.
 
 SLIDE COUNT: Generate 6-10 slides depending on the topic scope.
 
 EXAMPLE OUTPUT:
 [
-  { "title": "The Future of Analytics", "html": "<div style=\\"text-align:center;padding-top:120px\\"><h1 style=\\"font-size:64px;font-weight:800;color:#1a1a2e\\">The Future of Analytics</h1><p style=\\"font-size:28px;color:#666;margin-top:24px\\">Transforming data into decisions</p></div>" },
-  { "title": "The Problem", "html": "<div><h2 style=\\"font-size:48px;font-weight:700;color:#1a1a2e;margin-bottom:32px\\">The Problem</h2><p style=\\"font-size:28px;color:#444;line-height:1.6\\">Teams spend 40% of their time searching for data instead of acting on it.</p></div>" }
+  { "title": "The Future of Analytics", "html": "<div style=\\"width:100%;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5vh 6vw;text-align:center\\"><h1 style=\\"font-size:5vw;font-weight:800;color:#1a1a2e\\">The Future of Analytics</h1><p style=\\"font-size:2.2vw;color:#666;margin-top:2vh\\">Transforming data into decisions</p></div>" },
+  { "title": "The Problem", "html": "<div style=\\"width:100%;height:100vh;padding:5vh 6vw;display:flex;flex-direction:column;justify-content:center\\"><h2 style=\\"font-size:4vw;font-weight:700;color:#1a1a2e;margin-bottom:3vh\\">The Problem</h2><p style=\\"font-size:2.2vw;color:#444;line-height:1.6\\">Teams spend 40% of their time searching for data instead of acting on it.</p></div>" }
 ]
 
 ITERATION:

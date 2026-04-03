@@ -6,6 +6,7 @@ import { NarrativePanel } from "./narrative-panel";
 import { CharacterPanel } from "./character-panel";
 import { RACES, CLASSES } from "./presets";
 import { GROQ_MODELS } from "@/lib/llm/groq";
+import { DebugPanel } from "@/app/components/debug-panel";
 
 export default function DungeonMasterPage() {
   const game = useGame();
@@ -22,10 +23,15 @@ export default function DungeonMasterPage() {
         error={game.error}
         onSend={game.sendAction}
       />
-      <CharacterPanel
-        player={game.player}
-        companions={game.companions}
-      />
+      <div className="flex flex-col h-full overflow-hidden">
+        <div className="flex-1 overflow-hidden">
+          <CharacterPanel
+            player={game.player}
+            companions={game.companions}
+          />
+        </div>
+        <DebugPanel debug={game.lastDebug} ragEnabled={game.ragEnabled} onToggleRag={game.setRagEnabled} />
+      </div>
     </div>
   );
 }

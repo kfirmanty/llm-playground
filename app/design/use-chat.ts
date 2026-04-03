@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Message, GenerateResponse } from "@/lib/types";
+import { Message, GenerateResponse, DebugInfo } from "@/lib/types";
 import { DesignMode, getSystemPrompt } from "./prompts";
 import { summarizeHtml } from "./html-summary";
 
@@ -12,6 +12,8 @@ export function useDesignChat() {
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<DesignMode>("creative");
   const [model, setModel] = useState("moonshotai/kimi-k2-instruct");
+  const [ragEnabled, setRagEnabled] = useState(false);
+  const [lastDebug, setLastDebug] = useState<DebugInfo | null>(null);
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -31,7 +33,6 @@ export function useDesignChat() {
           .filter((m) => !m.isHtml)
           .map((m) => ({ role: m.role, content: m.content }));
 
-        // If iterating on an existing design, compress it into context
         let apiMessages = textMessages;
         if (currentHtml) {
           const summary = summarizeHtml(currentHtml);
@@ -53,6 +54,8 @@ export function useDesignChat() {
             systemPrompt: getSystemPrompt(mode),
             messages: apiMessages,
             model,
+            ragEnabled,
+            ragTool: "design",
           }),
         });
 
@@ -61,7 +64,12 @@ export function useDesignChat() {
           throw new Error(data.error || `HTTP ${response.status}`);
         }
 
-        const data: GenerateResponse = await response.json();
+        const data = await response.json() as GenerateResponse & { debug?: DebugInfo };
+
+        if (data.debug) {
+          setLastDebug(data.debug);
+          console.log("[Design] Debug:", data.debug);
+        }
 
         const assistantMessage: Message = {
           id: crypto.randomUUID(),
@@ -77,11 +85,12 @@ export function useDesignChat() {
         setIsGenerating(false);
       }
     },
-    [messages, mode, model, currentHtml]
+    [messages, mode, model, currentHtml, ragEnabled]
   );
 
   return {
     messages, isGenerating, currentHtml, error,
     mode, setMode, model, setModel, sendMessage,
+    ragEnabled, setRagEnabled, lastDebug,
   };
 }

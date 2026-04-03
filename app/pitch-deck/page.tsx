@@ -10,6 +10,8 @@ export default function PitchDeckPage() {
     messages, isGenerating, presentation, currentSlideIndex, error,
     mode, setMode, model, setModel,
     sendMessage, goToSlide, nextSlide, prevSlide,
+    generateImage, generateAllImages, updateImagePrompt,
+    ragEnabled, setRagEnabled, lastDebug,
   } = usePresentation();
 
   return (
@@ -25,6 +27,9 @@ export default function PitchDeckPage() {
             model={model}
             onModelChange={setModel}
             onSend={sendMessage}
+            ragEnabled={ragEnabled}
+            onToggleRag={setRagEnabled}
+            lastDebug={lastDebug}
           />
         </div>
         <SlideThumbnails
@@ -38,6 +43,9 @@ export default function PitchDeckPage() {
         currentSlideIndex={currentSlideIndex}
         onPrev={prevSlide}
         onNext={nextSlide}
+        onGenerateImage={generateImage}
+        onGenerateAllImages={generateAllImages}
+        onUpdateImagePrompt={updateImagePrompt}
       />
     </div>
   );

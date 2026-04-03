@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
+import { DebugInfo } from "@/lib/types";
 import { Character, Scene, NarrativeEntry, TurnResponse } from "./types";
 import { createCharacter } from "./rules/engine";
 import { createCompanions, STARTING_SCENE } from "./presets";
@@ -17,6 +18,8 @@ type GameState = {
   isProcessing: boolean;
   error: string | null;
   model: string;
+  ragEnabled: boolean;
+  lastDebug: DebugInfo | null;
 };
 
 function turnEntriesToResponse(turn: TurnResponse): NarrativeEntry[] {
@@ -72,6 +75,8 @@ export function useGame() {
     isProcessing: false,
     error: null,
     model: "moonshotai/kimi-k2-instruct",
+    ragEnabled: false,
+    lastDebug: null,
   });
 
   // Cache: summary of entries older than the recent window
@@ -83,6 +88,10 @@ export function useGame() {
 
   const setModel = useCallback((model: string) => {
     setState((s) => ({ ...s, model }));
+  }, []);
+
+  const setRagEnabled = useCallback((ragEnabled: boolean) => {
+    setState((s) => ({ ...s, ragEnabled }));
   }, []);
 
   /**
@@ -163,6 +172,7 @@ export function useGame() {
             ],
             model: state.model,
             characters: Object.fromEntries(party.map((c) => [c.name, c])),
+            ragEnabled: state.ragEnabled,
           }),
         });
 
@@ -171,13 +181,17 @@ export function useGame() {
           throw new Error(data.error || `HTTP ${response.status}`);
         }
 
-        const turn: TurnResponse = await response.json();
+        const turnData = await response.json();
+        const turn: TurnResponse = turnData;
         const entries = turnEntriesToResponse(turn);
+
+        if (turnData.debug) console.log("[DM] Debug:", turnData.debug);
 
         setState((s) => ({
           ...s,
           narrative: entries,
           isProcessing: false,
+          lastDebug: turnData.debug ?? null,
         }));
       } catch (err) {
         setState((s) => ({
@@ -251,6 +265,7 @@ export function useGame() {
             messages,
             model: state.model,
             characters,
+            ragEnabled: state.ragEnabled,
           }),
         });
 
@@ -259,13 +274,17 @@ export function useGame() {
           throw new Error(data.error || `HTTP ${response.status}`);
         }
 
-        const turn: TurnResponse = await response.json();
+        const turnData = await response.json();
+        const turn: TurnResponse = turnData;
         const entries = turnEntriesToResponse(turn);
+
+        if (turnData.debug) console.log("[DM] Debug:", turnData.debug);
 
         setState((s) => ({
           ...s,
           narrative: [...s.narrative, ...entries],
           isProcessing: false,
+          lastDebug: turnData.debug ?? null,
         }));
       } catch (err) {
         setState((s) => ({
@@ -278,5 +297,5 @@ export function useGame() {
     [state.player, state.companions, state.scene, state.narrative, state.model]
   );
 
-  return { ...state, setModel, startGame, sendAction };
+  return { ...state, setModel, setRagEnabled, startGame, sendAction };
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { Message } from "@/lib/types";
+import { Message, DebugInfo } from "@/lib/types";
 import { GROQ_MODELS } from "@/lib/llm/groq";
 import { DesignMode, DESIGN_MODES } from "./prompts";
+import { DebugPanel } from "@/app/components/debug-panel";
 
 export function ChatPanel({
   messages,
@@ -14,6 +15,9 @@ export function ChatPanel({
   model,
   onModelChange,
   onSend,
+  ragEnabled,
+  onToggleRag,
+  lastDebug,
 }: {
   messages: Message[];
   isGenerating: boolean;
@@ -23,6 +27,9 @@ export function ChatPanel({
   model: string;
   onModelChange: (model: string) => void;
   onSend: (text: string) => void;
+  ragEnabled: boolean;
+  onToggleRag: (enabled: boolean) => void;
+  lastDebug: DebugInfo | null;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -109,6 +116,7 @@ export function ChatPanel({
       </div>
 
       <ChatInput onSend={onSend} disabled={isGenerating} />
+      <DebugPanel debug={lastDebug} ragEnabled={ragEnabled} onToggleRag={onToggleRag} />
     </div>
   );
 }

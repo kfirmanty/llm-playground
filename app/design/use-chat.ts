@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Message, DesignMode, GenerateResponse } from "@/lib/types";
+import { Message, GenerateResponse } from "@/lib/types";
+import { DesignMode, getSystemPrompt } from "./prompts";
+import { summarizeHtml } from "./html-summary";
 
-export function useChat() {
+export function useDesignChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [currentHtml, setCurrentHtml] = useState<string | null>(null);
@@ -24,21 +26,33 @@ export function useChat() {
       setIsGenerating(true);
 
       try {
-        // Strip all HTML messages from history — the current design is sent
-        // separately and compressed server-side to stay within token limits
         const allMessages = [...messages, userMessage];
-        const apiMessages = allMessages
+        const textMessages = allMessages
           .filter((m) => !m.isHtml)
           .map((m) => ({ role: m.role, content: m.content }));
+
+        // If iterating on an existing design, compress it into context
+        let apiMessages = textMessages;
+        if (currentHtml) {
+          const summary = summarizeHtml(currentHtml);
+          apiMessages = [
+            { role: "user" as const, content: "Here is my initial design request:" },
+            textMessages[0],
+            {
+              role: "assistant" as const,
+              content: `I generated a design with this structure:\n${summary}`,
+            },
+            textMessages[textMessages.length - 1],
+          ];
+        }
 
         const response = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            systemPrompt: getSystemPrompt(mode),
             messages: apiMessages,
-            mode,
             model,
-            currentHtml: currentHtml ?? undefined,
           }),
         });
 
@@ -49,32 +63,25 @@ export function useChat() {
 
         const data: GenerateResponse = await response.json();
 
-        if (data.type === "question") {
-          const assistantMessage: Message = {
-            id: crypto.randomUUID(),
-            role: "assistant",
-            content: data.question,
-          };
-          setMessages((prev) => [...prev, assistantMessage]);
-        } else {
-          const assistantMessage: Message = {
-            id: crypto.randomUUID(),
-            role: "assistant",
-            content: data.html,
-            isHtml: true,
-          };
-          setMessages((prev) => [...prev, assistantMessage]);
-          setCurrentHtml(data.html);
-        }
+        const assistantMessage: Message = {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: data.type === "question" ? data.question : data.html,
+          isHtml: data.type === "html",
+        };
+        setMessages((prev) => [...prev, assistantMessage]);
+        if (data.type === "html") setCurrentHtml(data.html);
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Something went wrong";
-        setError(message);
+        setError(err instanceof Error ? err.message : "Something went wrong");
       } finally {
         setIsGenerating(false);
       }
     },
-    [messages, mode, model]
+    [messages, mode, model, currentHtml]
   );
 
-  return { messages, isGenerating, currentHtml, error, mode, setMode, model, setModel, sendMessage };
+  return {
+    messages, isGenerating, currentHtml, error,
+    mode, setMode, model, setModel, sendMessage,
+  };
 }

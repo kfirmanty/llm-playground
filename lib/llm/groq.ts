@@ -1,5 +1,3 @@
-import { getSystemPrompt, type DesignMode } from "./system-prompt";
-
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_DEFAULT_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
@@ -12,8 +10,8 @@ export const GROQ_MODELS = [
 ] as const;
 
 export async function generateWithGroq(
+  systemPrompt: string,
   messages: { role: "user" | "assistant"; content: string }[],
-  mode: DesignMode,
   model?: string
 ): Promise<string> {
   const apiKey = process.env.GROQ_API_KEY;
@@ -30,7 +28,7 @@ export async function generateWithGroq(
     body: JSON.stringify({
       model: model || GROQ_DEFAULT_MODEL,
       messages: [
-        { role: "system", content: getSystemPrompt(mode) },
+        { role: "system", content: systemPrompt },
         ...messages,
       ],
       max_tokens: 8192,

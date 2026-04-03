@@ -61,13 +61,13 @@ DESIGN STYLE — MINIMAL:
 - Focus on content and imagery placement over decoration.`,
 };
 
-export function getSystemPrompt(mode: DesignMode): string {
-  return BASE_PROMPT + MODE_PROMPTS[mode];
-}
-
 export const DESIGN_MODES: { id: DesignMode; label: string; description: string }[] = [
   { id: "creative", label: "Creative", description: "Bold, colorful, animated" },
   { id: "business", label: "Business", description: "Clean, professional" },
   { id: "gaming", label: "Gaming", description: "Dark, neon, immersive" },
   { id: "minimal", label: "Minimal", description: "Elegant, content-focused" },
 ];
+
+export function getSystemPrompt(mode: DesignMode): string {
+  return BASE_PROMPT + MODE_PROMPTS[mode];
+}

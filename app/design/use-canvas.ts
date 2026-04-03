@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { ZOOM_MIN, ZOOM_MAX, ZOOM_STEP } from "@/lib/constants";
+import { ZOOM_MIN, ZOOM_MAX, ZOOM_STEP } from "./constants";
 
 export function useCanvas() {
   const [scale, setScale] = useState(0.5);
@@ -18,7 +18,6 @@ export function useCanvas() {
   }, []);
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
-    // Only pan on middle-click or when clicking the background
     if (e.button === 1 || (e.target as HTMLElement).dataset.canvas) {
       isPanning.current = true;
       lastPoint.current = { x: e.clientX, y: e.clientY };

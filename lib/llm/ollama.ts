@@ -1,11 +1,9 @@
-import { getSystemPrompt, type DesignMode } from "./system-prompt";
-
 const OLLAMA_URL = process.env.OLLAMA_URL || "http://localhost:11434";
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || "llama3";
 
 export async function generateWithOllama(
-  messages: { role: "user" | "assistant"; content: string }[],
-  mode: DesignMode
+  systemPrompt: string,
+  messages: { role: "user" | "assistant"; content: string }[]
 ): Promise<string> {
   const response = await fetch(`${OLLAMA_URL}/api/chat`, {
     method: "POST",
@@ -13,7 +11,7 @@ export async function generateWithOllama(
     body: JSON.stringify({
       model: OLLAMA_MODEL,
       messages: [
-        { role: "system", content: getSystemPrompt(mode) },
+        { role: "system", content: systemPrompt },
         ...messages,
       ],
       stream: false,

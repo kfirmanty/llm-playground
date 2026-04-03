@@ -1,16 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { getSystemPrompt, type DesignMode } from "./system-prompt";
 
 const client = new Anthropic();
 
 export async function generateWithClaude(
-  messages: { role: "user" | "assistant"; content: string }[],
-  mode: DesignMode
+  systemPrompt: string,
+  messages: { role: "user" | "assistant"; content: string }[]
 ): Promise<string> {
   const response = await client.messages.create({
     model: "claude-sonnet-4-20250514",
     max_tokens: 8192,
-    system: getSystemPrompt(mode),
+    system: systemPrompt,
     messages,
   });
 

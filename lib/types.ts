@@ -7,15 +7,11 @@ export type Message = {
   isHtml?: boolean;
 };
 
-export type ViewportSize = "desktop" | "tablet" | "mobile";
-
-export type DesignMode = "creative" | "business" | "gaming" | "minimal";
-
 export type GenerateRequest = {
+  systemPrompt: string;
   messages: { role: Role; content: string }[];
-  mode: DesignMode;
-  model?: string;
   currentHtml?: string;
+  model?: string;
 };
 
 export type GenerateResponse =
